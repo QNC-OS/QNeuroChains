@@ -1,0 +1,6 @@
+[submodule "QNChainRL"]
+	path = QNChainRL
+	url = https://huggingface.co/Vendogor/QNChainRL
+[submodule "DataCon2025_SymmetryGroup"]
+	path = DataCon2025_SymmetryGroup
+	url = https://github.com/Vendogor/DataCon2025_SymmetryGroup
