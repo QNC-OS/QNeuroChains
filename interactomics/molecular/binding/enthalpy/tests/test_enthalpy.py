@@ -1,7 +1,7 @@
 """Property-based тесты для энтальпийных дескрипторов (ΔH_bind).
 
 Используют Hypothesis для проверки свойств на генеративных входах.
-Требуют rdkit — при отсутствии пропускаются через pytest.importorskip.
+Требуют rdkit — устанавливается через 'pixi add rdkit'.
 """
 
 from __future__ import annotations
@@ -11,12 +11,9 @@ from typing import Optional
 import pytest
 from hypothesis import given, strategies as st
 
-# Проверяем доступность rdkit перед импортом модулей enthalpy
-rdkit = pytest.importorskip("rdkit", reason="rdkit не установлен, тесты пропускаются")
-
 from rdkit import Chem  # noqa: E402
 
-from ..descriptors import (  # noqa: E402
+from interactomics.molecular.binding.enthalpy.descriptors import (  # noqa: E402
     compute_all_descriptors,
     desolvation_penalty,
     electrostatic_complementarity,
@@ -25,7 +22,11 @@ from ..descriptors import (  # noqa: E402
     ff_vdw_term,
     hbond_directionality,
 )
-from ..scorer import enthalpy_score  # noqa: E402
+from interactomics.molecular.binding.enthalpy.scorer import (  # noqa: E402
+    enthalpy_score,
+    enthalpy_score_batch,
+)
+from interactomics.molecular.binding.enthalpy.cache import default_cache  # noqa: E402
 
 # Валидные SMILES для генерации тестовых молекул
 VALID_SMILES_STRATEGY = st.sampled_from(
@@ -127,15 +128,7 @@ def test_invalid_smiles_raises_value_error(smiles: str) -> None:
 
 
 @given(smiles=VALID_SMILES_STRATEGY)
-def test_enthalpy_score_monotonic_with_hbond_donors() -> None:
-    """Больше доноров водородных связей — выше направленность (при прочих равных).
-    
-    Это soft свойство: проверяем на конкретных парах.
-    """
-    pass  # Монотонность проверяется явно ниже
-
-
-def test_hbond_directionality_monotonic_explicit() -> None:
+def test_all_descriptor_values_finite(smiles: str) -> None:
     """Явная проверка монотонности направленности водородных связей."""
     mol_water = Chem.MolFromSmiles("O")  # H2O: 2 донора, 2 акцептора → 0.5
     mol_ethane = Chem.MolFromSmiles("CC")  # C2H6: 0 доноров, 0 акцепторов → 0.0
