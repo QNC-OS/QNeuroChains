@@ -13,7 +13,7 @@ from hypothesis import given, strategies as st
 
 from rdkit import Chem  # noqa: E402
 
-from interactomics.molecular.binding.enthalpy.descriptors import (  # noqa: E402
+from ..descriptors import (  # noqa: E402
     compute_all_descriptors,
     desolvation_penalty,
     electrostatic_complementarity,
@@ -22,11 +22,8 @@ from interactomics.molecular.binding.enthalpy.descriptors import (  # noqa: E402
     ff_vdw_term,
     hbond_directionality,
 )
-from interactomics.molecular.binding.enthalpy.scorer import (  # noqa: E402
-    enthalpy_score,
-    enthalpy_score_batch,
-)
-from interactomics.molecular.binding.enthalpy.cache import default_cache  # noqa: E402
+from ..scorer import enthalpy_score, enthalpy_score_batch  # noqa: E402
+from ..cache import default_cache  # noqa: E402
 
 # Валидные SMILES для генерации тестовых молекул
 VALID_SMILES_STRATEGY = st.sampled_from(
@@ -144,9 +141,9 @@ def test_all_descriptor_values_finite(smiles: str) -> None:
 
 
 def test_desolvation_penalty_logp_dependency() -> None:
-    """Штраф десольватации растёт с модулем MolLogP (при одинаковой TPSA)."""
-    mol_benzene = Chem.MolFromSmiles("c1ccccc1")  # ароматический, logp ~2.13
-    mol_ethanol = Chem.MolFromSmiles("CCO")  # спирт, logp ~-0.18
+    """Штраф десольватации растёт с полярностью (TPSA), а не только с липофильностью."""
+    mol_benzene = Chem.MolFromSmiles("c1ccccc1")  # ароматический, logp ~2.13, TPSA=0
+    mol_ethanol = Chem.MolFromSmiles("CCO")  # спирт, logp ~-0.18, TPSA~20.23
 
     assert mol_benzene is not None
     assert mol_ethanol is not None
@@ -154,8 +151,8 @@ def test_desolvation_penalty_logp_dependency() -> None:
     penalty_benzene = desolvation_penalty(mol_benzene)
     penalty_ethanol = desolvation_penalty(mol_ethanol)
 
-    # Бензол более гидрофобен → больший штраф десольватации
-    assert penalty_benzene >= penalty_ethanol
+    # Этанол с OH группой имеет больший штраф десольватации из-за полярности
+    assert penalty_ethanol > penalty_benzene
 
 
 @given(smiles=VALID_SMILES_STRATEGY)

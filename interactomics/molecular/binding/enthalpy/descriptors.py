@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 try:
@@ -71,20 +72,31 @@ def ff_vdw_term(mol: Chem.Mol) -> float:
     """Вклад van der Waals из силового поля MMFF94.
 
     Returns:
-        Энергия vdW в ккал/моль
+        Энергия vdW в ккал/моль, или 0.0 при ошибке расчёта
     """
     _check_rdkit()
     if mol is None:
         return 0.0
 
     mol_with_h = Chem.AddHs(mol)
+    # Если нет конформаторов, генерируем один
+    if mol_with_h.GetNumConformers() == 0:
+        params = AllChem.ETKDGv3()
+        params.randomSeed = 42
+        params.numThreads = 1
+        conf_ids = AllChem.EmbedMultipleConfs(mol_with_h, numConfs=1, params=params)
+        if not conf_ids:
+            return 0.0
+
     props = AllChem.MMFFGetMoleculeProperties(mol_with_h, mmffVariant="MMFF94")
     if props is None:
         return 0.0
 
     ff = AllChem.MMFFGetMoleculeForceField(mol_with_h, props)
-    # MMFF94 не разделяет vdW и электростатику напрямую, используем приближение
+    ff.Initialize()
     energy = ff.CalcEnergy()
+    if not math.isfinite(energy):
+        return 0.0
     return energy * 0.4  # Приблизительная доля vdW в общей энергии
 
 
@@ -92,19 +104,31 @@ def ff_electrostatic_term(mol: Chem.Mol) -> float:
     """Электростатический вклад из силового поля MMFF94.
 
     Returns:
-        Энергия электростатики в ккал/моль
+        Энергия электростатики в ккал/моль, или 0.0 при ошибке расчёта
     """
     _check_rdkit()
     if mol is None:
         return 0.0
 
     mol_with_h = Chem.AddHs(mol)
+    # Если нет конформаторов, генерируем один
+    if mol_with_h.GetNumConformers() == 0:
+        params = AllChem.ETKDGv3()
+        params.randomSeed = 42
+        params.numThreads = 1
+        conf_ids = AllChem.EmbedMultipleConfs(mol_with_h, numConfs=1, params=params)
+        if not conf_ids:
+            return 0.0
+
     props = AllChem.MMFFGetMoleculeProperties(mol_with_h, mmffVariant="MMFF94")
     if props is None:
         return 0.0
 
     ff = AllChem.MMFFGetMoleculeForceField(mol_with_h, props)
+    ff.Initialize()
     energy = ff.CalcEnergy()
+    if not math.isfinite(energy):
+        return 0.0
     return energy * 0.3  # Приблизительная доля электростатики
 
 
@@ -112,19 +136,31 @@ def ff_torsion_term(mol: Chem.Mol) -> float:
     """Энергия скручивания (torsion) из MMFF94.
 
     Returns:
-        Энергия скручивания в ккал/моль
+        Энергия скручивания в ккал/моль, или 0.0 при ошибке расчёта
     """
     _check_rdkit()
     if mol is None:
         return 0.0
 
     mol_with_h = Chem.AddHs(mol)
+    # Если нет конформаторов, генерируем один
+    if mol_with_h.GetNumConformers() == 0:
+        params = AllChem.ETKDGv3()
+        params.randomSeed = 42
+        params.numThreads = 1
+        conf_ids = AllChem.EmbedMultipleConfs(mol_with_h, numConfs=1, params=params)
+        if not conf_ids:
+            return 0.0
+
     props = AllChem.MMFFGetMoleculeProperties(mol_with_h, mmffVariant="MMFF94")
     if props is None:
         return 0.0
 
     ff = AllChem.MMFFGetMoleculeForceField(mol_with_h, props)
+    ff.Initialize()
     energy = ff.CalcEnergy()
+    if not math.isfinite(energy):
+        return 0.0
     return energy * 0.3  # Приблизительная доля скручивания
 
 
